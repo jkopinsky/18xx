@@ -7,7 +7,7 @@ module Engine
   LEDGER_FIXTURES = File.join(File.dirname(__FILE__), '..', '..', 'fixtures')
 
   describe Ledger do
-    Dir[File.join(LEDGER_FIXTURES, '{1817,1844}', '*.json')].each do |path|
+    Dir[File.join(LEDGER_FIXTURES, '{1817,1844,1862}', '*.json')].each do |path|
       title = File.basename(File.dirname(path))
       name = File.basename(path, '.json')
 

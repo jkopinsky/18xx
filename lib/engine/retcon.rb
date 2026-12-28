@@ -434,6 +434,14 @@ module Engine
           step = m[1]
           return "The game is now at the \"#{step}\" step, where a #{m[2].tr('_', ' ')} is not possible."
         end
+        # Internal errors from a recorded move that points at something no
+        # longer there (a city on a tile that was never laid, a share or
+        # train that is gone) or that the game can't handle at this point.
+        if msg.match?(/undefined method|for nil|wrong number of arguments|undefined local variable/)
+          return 'The recorded move refers to something that is no longer in the game at this point ' \
+                 '(for example a city on a tile that was not laid, or a share or train that is gone), ' \
+                 'or the game cannot handle it here.'
+        end
 
         msg.gsub(/\b([a-z]+(?:_[a-z]+)+)\b/) { Regexp.last_match(1).tr('_', ' ') }
       end

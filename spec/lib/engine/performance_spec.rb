@@ -7,7 +7,7 @@ module Engine
   PERFORMANCE_FIXTURES = File.join(File.dirname(__FILE__), '..', '..', 'fixtures')
 
   describe Performance do
-    Dir[File.join(PERFORMANCE_FIXTURES, '{1817,1844}', '*.json')].each do |path|
+    Dir[File.join(PERFORMANCE_FIXTURES, '{1817,1844,1862}', '*.json')].each do |path|
       title = File.basename(File.dirname(path))
       name = File.basename(path, '.json')
 

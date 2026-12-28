@@ -432,5 +432,17 @@ module Engine
         end
       end
     end
+
+    describe 'messages for the table' do
+      it 'explains an internal error in plain words' do
+        game = Game.load(File.join(File.dirname(__FILE__), '..', '..', 'fixtures', '1862', '46925.json'),
+                         actions: [])
+        action = { 'type' => 'place_token', 'entity' => 'Y&N', 'entity_type' => 'corporation', 'city' => '621-1-0' }
+        result = Retcon::Result.new(status: :broken, game: game, broken_index: 0, broken_action: action,
+                                    error: NoMethodError.new("undefined method `id' for nil"), kind: :rejected)
+        expect(result.error_message).to include('no longer in the game')
+        expect(result.error_message).not_to include('undefined method')
+      end
+    end
   end
 end

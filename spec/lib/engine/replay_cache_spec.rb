@@ -20,7 +20,7 @@ module Engine
   end
 
   describe ReplayCache do
-    [%w[1817 15528 1600], %w[1844 160062 800]].each do |title, id, upto|
+    [%w[1817 15528 1600], %w[1844 160062 800], %w[1862 46925 500]].each do |title, id, upto|
       describe "#{title} #{id}" do
         let(:data) do
           d = JSON.parse(File.read(File.join(REPLAY_FIXTURES, title, "#{id}.json")))

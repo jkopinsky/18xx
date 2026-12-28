@@ -421,6 +421,34 @@ describe 'Assets' do
       end
     end
 
+    it 'renders every game tab through 1862 games on a table server' do
+      tabs = {
+        '' => 'id="app"',
+        '#entities' => 'id="app"',
+        '#map' => 'id="app"',
+        '#market' => 'The Bank',
+        '#info' => 'Game Phases',
+        '#spreadsheet' => 'Value',
+        '#ledger' => 'Ledger',
+        '#holdings' => 'Share prices',
+        '#fix' => 'Pick the action to fix',
+      }
+      Dir['spec/fixtures/1862/*.json'].each do |path|
+        full = JSON.parse(File.read(path))
+        n = full['actions'].size
+        [n / 6, n / 2, (n * 5) / 6, n].each do |count|
+          data = JSON.parse(JSON.generate(full))
+          data['actions'] = data['actions'].take(count)
+          data['loaded'] = true
+          needs = { table_mode: true, game_data: data, user: { id: 9, name: 'Table', settings: { consent: true } } }
+          tabs.each do |tab, text|
+            html = render(app_route: "/game/#{data['id']}#{tab}", **needs)
+            expect(html).to include(text), "#{File.basename(path)} at #{count} #{tab}"
+          end
+        end
+      end
+    end
+
     def render_game_at_action(data, action_count, string, suffix = '')
       data['actions'] = data['actions'].take(action_count) if action_count
       data[:loaded] = true
