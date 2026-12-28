@@ -37,6 +37,9 @@ module Engine
       @node_signatures = nil if all
       @revenue = nil
       @revenue_str = nil
+      # A route's stops can depend on the other routes run with it (1862
+      # freight groupings), so they are recomputed with the revenue.
+      @stops = nil
 
       return if !all && only_routes
 
@@ -46,7 +49,6 @@ module Engine
       @distance = nil
       @hexes = nil
       @paths = nil
-      @stops = nil
       @subsidy = nil
       @visited_stops = nil
       @check_connected = nil

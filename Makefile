@@ -49,6 +49,10 @@ table_import :
 table_rule :
 	$(TABLE_COMPOSE) exec rack bundle exec ruby scripts/table_rule.rb $(GAME) $(RULE) $(if $(OFF),--off,) $(if $(ANYWAY),--anyway,)
 
+# make table_repair_1862 [GAME=12]   repairs 1862 games saved before the Dec 2026 1862 update
+table_repair_1862 :
+	$(TABLE_COMPOSE) exec rack bundle exec ruby scripts/table_repair_1862.rb $(GAME)
+
 # prod config, run locally
 prod_build : prod_link data_dir ensure_prod_env
 	$(CONTAINER_COMPOSE) build

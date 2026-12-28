@@ -23,15 +23,19 @@ module Engine
     # Session-only note on each recorded action: which round and step
     # processed it in the original game. Never stored or sent anywhere.
     STEP_TAG = '_retcon_step'
+    # Marks every action that was in the history when the fix began, including
+    # ones the original game never reached (a game that stopped replaying
+    # after a rules update), so they are never mistaken for the table's moves.
+    RECORDED_TAG = '_retcon_recorded'
 
     COMPARE_IGNORED_KEYS = %w[id created_at].freeze
 
     module_function
 
     def untag(action)
-      return action unless action.key?(STEP_TAG)
+      return action if !action.key?(STEP_TAG) && !action.key?(RECORDED_TAG)
 
-      action.reject { |k, _| k == STEP_TAG }
+      action.reject { |k, _| [STEP_TAG, RECORDED_TAG].include?(k) }
     end
 
     # "Engine::Game::G1817::Step::Track" => "Track"
@@ -125,6 +129,7 @@ module Engine
       h = deep_dup(action)
       h.delete('auto_actions')
       h.delete(STEP_TAG)
+      h.delete(RECORDED_TAG)
       if h['routes'].is_a?(Array)
         h['routes'] = h['routes'].map do |route|
           route.reject { |k, _| ROUTE_DERIVED_KEYS.include?(k) }
@@ -230,8 +235,9 @@ module Engine
       attr_reader :status, :game, :broken_index, :broken_action, :error, :changes, :kind, :equivalent
 
       def initialize(status:, game:, broken_index: nil, broken_action: nil, error: nil, changes: [], kind: nil,
-                     recorded_step: nil, equivalent: nil)
+                     recorded_step: nil, equivalent: nil, recorded: false)
         @kind = kind
+        @recorded = recorded
         @equivalent = equivalent
         @recorded_step = recorded_step
         @status = status
@@ -269,7 +275,7 @@ module Engine
         current = @game.current_entity
         return missing_share_suggestion if @kind == :missing_share
         return nil unless current
-        return refused_move_suggestion if !@recorded_step && @kind == :rejected
+        return refused_move_suggestion if !@recorded_step && !@recorded && @kind == :rejected
         return same_entity_suggestion(current) if current.id.to_s == @broken_action['entity'].to_s
 
         case Retcon.recorded_round(@game, @recorded_step)
@@ -438,9 +444,10 @@ module Engine
         # longer there (a city on a tile that was never laid, a share or
         # train that is gone) or that the game can't handle at this point.
         if msg.match?(/undefined method|for nil|wrong number of arguments|undefined local variable/)
-          return 'The recorded move refers to something that is no longer in the game at this point ' \
-                 '(for example a city on a tile that was not laid, or a share or train that is gone), ' \
-                 'or the game cannot handle it here.'
+          return 'The game hit an internal error on this move. Usually the recorded move refers to something ' \
+                 'that is no longer in the game at this point (a city on a tile that was not laid, a share or ' \
+                 'train that is gone), but it can also be a bug in the app, so check the move is really ' \
+                 "illegal before skipping it. (Error: #{msg[0, 120]})"
         end
 
         msg.gsub(/\b([a-z]+(?:_[a-z]+)+)\b/) { Regexp.last_match(1).tr('_', ' ') }
@@ -555,6 +562,7 @@ module Engine
         @actions.each_with_index do |a, i|
           id = @original_ids_flat ? i + 1 : @source_ids[i]
           a[STEP_TAG] = steps[id] if steps[id]
+          a[RECORDED_TAG] = true
         end
       end
 
@@ -712,7 +720,7 @@ module Engine
 
         # A move entered during this fix that the rules refused: the next
         # move is its correction.
-        return :replace unless broken[STEP_TAG]
+        return :replace if !broken[STEP_TAG] && !broken[RECORDED_TAG]
 
         same = broken['entity'].to_s == action['entity'].to_s &&
                broken['entity_type'].to_s == action['entity_type'].to_s
@@ -806,7 +814,7 @@ module Engine
             @broken_game = game
             return Result.new(status: :broken, game: game, broken_index: i, kind: :new_decision,
                               broken_action: attempt, error: verdict, changes: @changes,
-                              recorded_step: stored[STEP_TAG])
+                              recorded_step: stored[STEP_TAG], recorded: stored[RECORDED_TAG])
           end
 
           if (missing = missing_shares(game, attempt))
@@ -820,7 +828,8 @@ module Engine
                                   'close, so their numbers shift.')
             return Result.new(status: :broken, game: game, broken_index: i, kind: :missing_share,
                               broken_action: attempt, error: error, changes: @changes,
-                              recorded_step: stored[STEP_TAG], equivalent: equivalent)
+                              recorded_step: stored[STEP_TAG], equivalent: equivalent,
+                              recorded: stored[RECORDED_TAG])
           end
 
           game.process_action(attempt, add_auto_actions: true)
@@ -850,12 +859,13 @@ module Engine
               @broken_game = game
               return Result.new(status: :broken, game: game, broken_index: i, kind: :rejected,
                                 broken_action: attempt, error: error, changes: @changes,
-                                recorded_step: stored[STEP_TAG])
+                                recorded_step: stored[STEP_TAG], recorded: stored[RECORDED_TAG])
             end
           end
 
           replayed = Retcon.deep_dup(game.raw_actions.last)
           replayed[STEP_TAG] = stored[STEP_TAG] if stored[STEP_TAG]
+          replayed[RECORDED_TAG] = true if stored[RECORDED_TAG]
           done << replayed
           note_change(i, stored, replayed)
           i += 1

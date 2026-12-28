@@ -352,7 +352,7 @@ module Engine
         end
 
         # No use in 1862 Solo
-        def reorder_players(_order, _log_player_order, _silent); end
+        def reorder_players(_order = nil, log_player_order: false, silent: false); end
 
         private
 

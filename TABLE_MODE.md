@@ -174,3 +174,15 @@ which replays from there and asks the table for a new move wherever a
 recorded one no longer fits.
 Reload the game page on every device afterwards. New games can pick the rule
 when they are created.
+
+## 1862 games started before the December 2026 update
+
+The 1862 rules were updated (a company that must upgrade its home hex now gets
+the option to merge first). A game saved before that update can stop
+replaying at that point. Repair every 1862 game on the server with:
+
+    make table_repair_1862
+
+or one game with `make table_repair_1862 GAME=<game id>`. Games that already
+replay are left alone, and the old history of a repaired game is saved in
+`db/retcon_backups` first. Reload the game page afterwards.

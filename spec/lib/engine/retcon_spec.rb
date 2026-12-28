@@ -440,8 +440,8 @@ module Engine
         action = { 'type' => 'place_token', 'entity' => 'Y&N', 'entity_type' => 'corporation', 'city' => '621-1-0' }
         result = Retcon::Result.new(status: :broken, game: game, broken_index: 0, broken_action: action,
                                     error: NoMethodError.new("undefined method `id' for nil"), kind: :rejected)
-        expect(result.error_message).to include('no longer in the game')
-        expect(result.error_message).not_to include('undefined method')
+        expect(result.error_message).to include('internal error', 'no longer in the game', 'can also be a bug')
+        expect(result.error_message).to include("(Error: undefined method `id' for nil)")
       end
     end
   end
