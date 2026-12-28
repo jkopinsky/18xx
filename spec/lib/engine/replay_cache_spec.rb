@@ -143,5 +143,33 @@ module Engine
         end
       end
     end
+
+    describe 'undo back to the start of a round' do
+      it 'keeps Undo available' do
+        data = JSON.parse(File.read(File.join(REPLAY_FIXTURES, '1862', '1862_game_end_bank.json')))
+        actions = Retcon.flatten(data['actions'])
+        # Stop right after the first move of a round.
+        round_start = Game.load(data, actions: actions.first(300)).round_history.last
+        data['actions'] = actions.first(round_start + 1)
+        game = Game.load(data)
+        cache = ReplayCache.new(game)
+        expect(cache.checkpoint_id).to eq(round_start)
+        expect(cache.build!).to eq(true)
+        game.replay_cache = cache
+
+        entity = game.current_entity
+        undo = {
+          'type' => 'undo',
+          'entity' => entity.id,
+          'id' => round_start + 2,
+          'entity_type' => entity.player? ? 'player' : 'corporation',
+        }
+        fast = game.process_action(undo)
+        slow = Game.load(data, actions: data['actions'] + [undo])
+
+        expect(fast.undo_possible).to eq(true)
+        expect(Engine.state_of(fast)).to eq(Engine.state_of(slow))
+      end
+    end
   end
 end

@@ -92,7 +92,13 @@ module Engine
       return nil unless prefix_ids == @kept_ids
 
       spare = @ready.shift
+      # initialize_actions clears the undo flag and replays only what comes
+      # after the checkpoint. The spare has already played the earlier moves,
+      # so undo stays possible if any of them could be undone (otherwise an
+      # undo back to the start of a round would switch Undo off).
+      undo_before = spare.undo_possible
       spare.send(:initialize_actions, actions)
+      spare.instance_variable_set(:@undo_possible, true) if undo_before
       spare.exception ? nil : spare
     end
 
